@@ -1,0 +1,54 @@
+{
+  "output": {
+    "output-format": "HDF5",
+    "dump-every-iteration": true
+  },
+
+  "physics": {
+    "beta": 2,
+    "chemical-potential": 0
+  },
+
+  "single-band-Hubbard-model": {
+    "t": 1,
+    "U": 4
+  },
+
+  "domains": {
+    "real-space-grids": {
+      "cluster": [[2, 0],
+                  [0, 2]]
+    },
+
+    "imaginary-time": {
+      "sp-time-intervals": 64,
+      "time-intervals-for-time-measurements": 8
+    },
+
+    "imaginary-frequency": {
+      "sp-fermionic-frequencies": 64
+    }
+  },
+
+  "CT-AUX": {
+    "expansion-parameter-K": 5.,
+    "initial-configuration-size": 10,
+    "initial-matrix-size": 16,
+    "max-submatrix-size": 4,
+    "additional-time-measurements": true
+  },
+
+  "DCA": {
+    "iterations": 2,
+    "self-energy-mixing-factor": 1.,
+    "interacting-orbitals": [0]
+  },
+
+  "Monte-Carlo-integration": {
+    "warm-up-sweeps": 100,
+    "sweeps-per-measurement": 1,
+    "measurements": 1003,
+    "error-computation-type": "JACK_KNIFE",
+    "seed": 42
+  }
+}

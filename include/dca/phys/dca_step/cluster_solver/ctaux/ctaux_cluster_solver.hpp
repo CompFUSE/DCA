@@ -529,6 +529,14 @@ void CtauxClusterSolver<device_t, Parameters, Data, DIST>::collect_measurements(
     concurrency_.resolveSums();
   }
 
+  // With JACK_KNIFE, accumulated_sign_ is the leave-one-out sign S - S_i that normalizes M and G4.
+  // The equal-time measurements are summed over all ranks and are normalized by the full sign S.
+  FPScalar full_accumulated_sign = accumulated_sign_;
+  if (compute_jack_knife_) {
+    full_accumulated_sign = accumulator_.get_accumulated_phase();
+    concurrency_.sum(full_accumulated_sign);
+  }
+
   M_r_w_ /= static_cast<typename decltype(M_r_w_)::this_scalar_type>(accumulated_sign_);
   M_r_w_squared_ /=
       static_cast<typename decltype(M_r_w_squared_)::this_scalar_type>(accumulated_sign_);
@@ -542,19 +550,19 @@ void CtauxClusterSolver<device_t, Parameters, Data, DIST>::collect_measurements(
   if (accumulator_.perform_equal_time_accumulation()) {
     accumulator_.get_G_r_t() /=
         static_cast<typename std::remove_reference_t<decltype(accumulator_.get_G_r_t())>::this_scalar_type>(
-            accumulated_sign_);
+            full_accumulated_sign);
     static_assert(std::is_same_v<decltype(data_.G_r_t),
                                  std::remove_reference_t<decltype(accumulator_.get_G_r_t())>>);
     data_.G_r_t = accumulator_.get_G_r_t();
     auto stddev_normalization =
-        accumulated_sign_ *
+        full_accumulated_sign *
         static_cast<typename std::decay_t<decltype(accumulator_.get_G_r_t_stddev())>::this_scalar_type>(
             std::sqrt(static_cast<Real>(parameters_.get_measurements()[dca_iteration_])));
     accumulator_.get_G_r_t_stddev() /= stddev_normalization;
 
-    accumulator_.get_charge_cluster_moment() /= accumulated_sign_;
-    accumulator_.get_magnetic_cluster_moment() /= accumulated_sign_;
-    accumulator_.get_dwave_pp_correlator() /= accumulated_sign_;
+    accumulator_.get_charge_cluster_moment() /= full_accumulated_sign;
+    accumulator_.get_magnetic_cluster_moment() /= full_accumulated_sign;
+    accumulator_.get_dwave_pp_correlator() /= full_accumulated_sign;
   }
 
   if (concurrency_.id() == concurrency_.first()) {
@@ -566,10 +574,10 @@ void CtauxClusterSolver<device_t, Parameters, Data, DIST>::collect_measurements(
 
     const auto measurements = static_cast<double>(parameters_.get_measurements()[dca_iteration_]);
     if constexpr (dca::util::IsComplex_t<decltype(accumulated_sign_)>::value) {
-      std::cout << "\n\t\t\t phase     : " << accumulated_sign_ / measurements << " \n";
+      std::cout << "\n\t\t\t phase     : " << full_accumulated_sign / measurements << " \n";
     }
     else {
-      std::cout << "\n\t\t\t sign     : " << accumulated_sign_ / measurements << " \n";
+      std::cout << "\n\t\t\t sign     : " << full_accumulated_sign / measurements << " \n";
     }
   }
 
